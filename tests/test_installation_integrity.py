@@ -14,7 +14,7 @@ from pathlib import Path
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 CONFIGURATION = REPOSITORY_ROOT / "configuration"
 MANAGER_PATH = CONFIGURATION / "manage_installation.py"
-MANAGED_SKILLS = ("save-conversation", "resume-conversation", "search")
+MANAGED_SKILLS = ("save-conversation", "resume-conversation", "bing-search")
 
 
 def load_manager():
@@ -104,25 +104,25 @@ class InstallationIntegrityTests(unittest.TestCase):
         self.seed_managed_skills()
         self.install_configuration()
 
-    def seed_retired_handoff(self, source: str) -> None:
-        installed = self.home / ".agents" / "skills" / "handoff"
+    def seed_retired_skill(self, name: str, source: str) -> None:
+        installed = self.home / ".agents" / "skills" / name
         installed.mkdir(parents=True, exist_ok=True)
         (installed / "SKILL.md").write_text(
-            "---\nname: handoff\ndescription: Retired test skill.\n---\n",
+            f"---\nname: {name}\ndescription: Retired test skill.\n---\n",
             encoding="utf-8",
         )
         claude_root = self.home / ".claude" / "skills"
         claude_root.mkdir(parents=True, exist_ok=True)
-        (claude_root / "handoff").symlink_to(os.path.relpath(installed, claude_root))
+        (claude_root / name).symlink_to(os.path.relpath(installed, claude_root))
         skills = (
             self.read_lock()
             if (self.home / ".agents/.skill-lock.json").exists()
             else {}
         )
-        skills["handoff"] = {
+        skills[name] = {
             "source": source,
             "sourceType": "github",
-            "skillPath": "skills/handoff/SKILL.md",
+            "skillPath": f"skills/{name}/SKILL.md",
         }
         self.write_lock(skills)
 
@@ -295,7 +295,7 @@ lock_path.write_text(json.dumps(lock, indent=2) + "\\n", encoding="utf-8")
         skill_file.write_text(
             skill_file.read_text(encoding="utf-8") + "\nDrift.\n", encoding="utf-8"
         )
-        self.seed_retired_handoff("mrinalwadhwa/skills")
+        self.seed_retired_skill("handoff", "mrinalwadhwa/skills")
         before = self.home_snapshot()
 
         result = self.run_command(CONFIGURATION / "doctor", "--conversation-continuity")
@@ -311,7 +311,8 @@ lock_path.write_text(json.dumps(lock, indent=2) + "\\n", encoding="utf-8")
     def test_update_installs_skills_then_retires_then_installs_configuration(
         self,
     ) -> None:
-        self.seed_retired_handoff("mrinalwadhwa/skills")
+        self.seed_retired_skill("handoff", "mrinalwadhwa/skills")
+        self.seed_retired_skill("search", "mrinalwadhwa/ai")
         executable, log = self.make_fake_skills_executable()
         environment = {
             **self.environment,
@@ -331,12 +332,16 @@ lock_path.write_text(json.dumps(lock, indent=2) + "\\n", encoding="utf-8")
             invocations,
             [
                 "skills add mrinalwadhwa/ai#main --skill save-conversation "
-                "--skill resume-conversation --skill search --agent claude-code codex --global --yes",
+                "--skill resume-conversation --skill bing-search --agent claude-code codex --global --yes",
+                "skills remove search --agent claude-code codex --global --yes",
                 "skills remove handoff --agent claude-code codex --global --yes",
             ],
         )
-        self.assertNotIn("handoff", self.read_lock())
-        self.assertFalse((self.home / ".agents/skills/handoff").exists())
+        lock = self.read_lock()
+        self.assertIn("bing-search", lock)
+        for name in ("handoff", "search"):
+            self.assertNotIn(name, lock)
+            self.assertFalse((self.home / ".agents" / "skills" / name).exists())
         self.assertTrue((self.home / ".agents/AGENTS.md").is_file())
         self.assertIn(
             "OK: The installed skills and configuration match their sources.",
@@ -344,7 +349,7 @@ lock_path.write_text(json.dumps(lock, indent=2) + "\\n", encoding="utf-8")
         )
 
     def test_update_refuses_unowned_retired_skill_before_any_write(self) -> None:
-        self.seed_retired_handoff("someone-else/personal-skills")
+        self.seed_retired_skill("handoff", "someone-else/personal-skills")
         executable, log = self.make_fake_skills_executable()
         before = self.home_snapshot()
         environment = {
@@ -386,7 +391,7 @@ lock_path.write_text(json.dumps(lock, indent=2) + "\\n", encoding="utf-8")
     def test_partial_skill_install_stops_before_retirement_and_configuration(
         self,
     ) -> None:
-        self.seed_retired_handoff("mrinalwadhwa/skills")
+        self.seed_retired_skill("handoff", "mrinalwadhwa/skills")
         executable, log = self.make_fake_skills_executable()
         environment = {
             **self.environment,
@@ -464,7 +469,7 @@ lock_path.write_text(json.dumps(lock, indent=2) + "\\n", encoding="utf-8")
         self.assertFalse((self.home / ".agents/skills/save-conversation").exists())
 
     def test_retirement_requires_exact_lock_provenance(self) -> None:
-        self.seed_retired_handoff("mrinalwadhwa/skills")
+        self.seed_retired_skill("handoff", "mrinalwadhwa/skills")
         executable, log = self.make_fake_skills_executable()
         environment = {
             **self.environment,

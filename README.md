@@ -5,7 +5,7 @@ Skills, expertise, and configuration for working with AI agents.
 ## Install skills
 
 ```sh
-npx skills add mrinalwadhwa/ai#main --skill save-conversation --skill resume-conversation --skill search --agent claude-code codex --global --yes
+npx skills add mrinalwadhwa/ai#main --skill save-conversation --skill resume-conversation --skill tinyfish-search --skill bing-search --agent claude-code codex --global --yes
 ```
 
 ## Install configuration
@@ -16,6 +16,9 @@ npx skills add mrinalwadhwa/ai#main --skill save-conversation --skill resume-con
 
 Install both conversation skills first; the lifecycle checks invoke them by name.
 
+The [Pi web instructions](configuration/pi-web-instructions.md) describe the
+fallback order for sessions without built-in web tools.
+
 ## Update and check the installation
 
 ```sh
@@ -24,6 +27,10 @@ Install both conversation skills first; the lifecycle checks invoke them by name
 ```
 
 `update` installs the managed skills for Claude and Codex from each manifest's source branch and verifies them against the checkout before removing anything retired from those clients. It then installs the configuration and runs the doctor. Managed skill changes must be committed on that branch and available from the source repository. The command does not update the Git checkout itself.
+
+The install command above also installs TinyFish. Use the skills CLI to update
+TinyFish. The configuration updater manages Bing and retires its old `search`
+skill when the installer can verify its provenance.
 
 `doctor` is read-only. It checks the installed instructions, expertise registry, skill contents and provenance, retired skills, lifecycle controller, and Claude and Codex hooks.
 
@@ -34,6 +41,10 @@ The skills CLI discovers `skills/<name>/SKILL.md` through its `name` and `descri
 A Claude session that invoked a retired skill can retain its definition after the installed skill is removed. Save the conversation, start a new session, and resume it instead of modifying the old transcript.
 
 The optional flag installs lifecycle checks for top-level Claude and Codex sessions. A new or cleared session conditionally loads matching Project Conversation state. A save check runs after the first turn, then after eight later turns or 45 minutes, and after compaction. Claude also requests checks at 70% and 85% context use when it does not already have a custom status line. Turn and time intervals start when the preceding check finishes, not when it starts.
+
+After compaction in a project with saved conversations, the Codex hook can use
+the active session transcript to surface recent user requests. It treats those
+excerpts as historical context and reports when the transcript is unavailable.
 
 Automatic checks are silent when they succeed or make no changes. Cadence triggers an evaluation, not necessarily a checkpoint. Recoverable live state is never saved. Unfinished discussion is saved only when the session is intentionally pausing or visible context is at risk.
 
@@ -63,4 +74,5 @@ The controller records one metadata-only JSON event for each completed check tha
 |-------|-----|
 | [save-conversation](skills/save-conversation/SKILL.md) | Save the visible agent session as durable Project Conversation state |
 | [resume-conversation](skills/resume-conversation/SKILL.md) | Load saved Project Conversation state without changing project files |
-| [search](skills/search/SKILL.md) | Search the web through Bing using agent-browser |
+| [tinyfish-search](skills/tinyfish-search/SKILL.md) | Search and fetch through TinyFish when the built-in tool is unavailable or fails |
+| [bing-search](skills/bing-search/SKILL.md) | Search through Bing using agent-browser |

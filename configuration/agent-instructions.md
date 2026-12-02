@@ -10,6 +10,20 @@ When writing or editing prose for people or agents, load `~/.agents/expertise/ai
 
 When you refer to a local file, show its path as readable text and include the line number when it helps locate the change. You can also include a clickable link, but keep the path visible even if the link fails.
 
+## Search and fetch the web
+
+Use the agent's built-in web search and page-opening tools by default when they
+are available, including in Codex and Claude Code. Search finds source URLs;
+fetch or page opening reads the sources. Open relevant sources before relying on
+their contents, especially for quotations, citations, or current facts.
+
+When a runtime lacks a built-in tool for an operation, such as Pi without a
+web extension, or that tool fails, use `tinyfish-search` for that operation.
+If TinyFish is unavailable or fails, use `bing-search` or an available browser
+for search, and a browser or `curl` to open pages. A fetch failure does not
+require repeating a successful search. Follow an explicit user choice of source
+or tool.
+
 ## Preserve project conversations
 
 The top-level interactive or orchestrating agent owns Project Conversation continuity. Delegated subagents and Fluent workers do not automatically save or resume Project Conversations.

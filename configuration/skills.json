@@ -12,11 +12,19 @@
       "path": "skills/resume-conversation"
     },
     {
-      "name": "search",
-      "path": "skills/search"
+      "name": "bing-search",
+      "path": "skills/bing-search"
     }
   ],
   "retired": [
+    {
+      "name": "search",
+      "path": "skills/search",
+      "replacement": "bing-search",
+      "owned_sources": [
+        "mrinalwadhwa/ai"
+      ]
+    },
     {
       "name": "handoff",
       "path": "skills/handoff",

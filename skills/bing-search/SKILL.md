@@ -1,6 +1,6 @@
 ---
 name: bing-search
-description: Search the web through Bing using agent-browser and return source titles, links, and snippets. Use for web lookups, finding sources, or checking current information. Does not search local files, code, or connected private services.
+description: Search the public web through Bing using agent-browser and return source titles, links, and snippets. Use when built-in search and TinyFish are unavailable or fail, or when browser results are specifically needed. Does not search local files, code, or connected private services.
 ---
 
 # Bing Search

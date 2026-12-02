@@ -1,6 +1,6 @@
 ---
 name: tinyfish-search
-description: Search the web and fetch clean page text via the TinyFish API using a bundled Python script (stdlib only). Use for web lookups, finding sources, checking current information, news/research-paper searches, and reading pages found. Does not search local files, code, or private services.
+description: Search the public web and fetch clean page text via the TinyFish API using a bundled Python script. Use when the corresponding built-in web tool is unavailable or fails. Does not search local files, code, or private services.
 ---
 
 # TinyFish Search & Fetch

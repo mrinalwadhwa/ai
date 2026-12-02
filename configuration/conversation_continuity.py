@@ -612,6 +612,107 @@ def resume_message(source: str) -> str:
     )
 
 
+def codex_compaction_context(event: dict[str, Any], home: Path) -> str:
+    """Recover recent user direction from Codex's durable transcript.
+
+    Project Conversation checkpoints intentionally omit recoverable live state,
+    so a checkpoint can be older than the turn being compacted.
+    """
+    raw_path = event.get("transcript_path")
+    if not isinstance(raw_path, str) or not raw_path:
+        return (
+            "Codex supplied no transcript path for this compaction. Do not use an older "
+            "Project Conversation as the sole account of the active request; report the "
+            "missing recovery source before continuing dependent work."
+        )
+    path = Path(raw_path).expanduser()
+    try:
+        resolved = path.resolve(strict=True)
+        if not resolved.is_relative_to(home.resolve()) or not resolved.is_file():
+            raise ValueError("transcript path is outside the user's home or is not a file")
+        with resolved.open("rb") as transcript:
+            size = transcript.seek(0, os.SEEK_END)
+            start = max(0, size - 16 * 1024 * 1024)
+            starts_mid_record = False
+            if start:
+                transcript.seek(start - 1)
+                starts_mid_record = transcript.read(1) != b"\n"
+            else:
+                transcript.seek(0)
+            tail = transcript.read(size - start)
+    except (OSError, ValueError):
+        return (
+            f"The Codex transcript at {path} could not be read. Do not use an older "
+            "Project Conversation as the sole account of the active request; report "
+            "the recovery failure before continuing dependent work."
+        )
+
+    lines = tail.splitlines()
+    if starts_mid_record:
+        lines = lines[1:]
+    injected_prefixes = (
+        "# AGENTS.md instructions",
+        "<environment_context>",
+        "<hook_prompt",
+        "The following is the Codex agent history",
+    )
+    requests: list[str] = []
+    for line in reversed(lines):
+        try:
+            entry = json.loads(line)
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            continue
+        if not isinstance(entry, dict) or entry.get("type") != "response_item":
+            continue
+        message = entry.get("payload")
+        if (
+            not isinstance(message, dict)
+            or message.get("type") != "message"
+            or message.get("role") != "user"
+        ):
+            continue
+        content = message.get("content")
+        if not isinstance(content, list):
+            continue
+        parts = []
+        for item in content:
+            if not isinstance(item, dict) or item.get("type") != "input_text":
+                continue
+            text = item.get("text")
+            if not isinstance(text, str):
+                continue
+            text = text.strip()
+            if text and not text.startswith(injected_prefixes):
+                parts.append(text)
+        request = "\n".join(parts)
+        if not request:
+            continue
+        if len(request) > 1600:
+            request = request[:1600] + "… [truncated; read transcript]"
+        requests.append(request)
+        if len(requests) == 3:
+            break
+
+    if not requests:
+        return (
+            f"The active Codex transcript is {resolved}, but no recent real user request "
+            "was found in its last 16 MiB. Read the transcript before continuing; "
+            "do not infer the active request from an older Project Conversation."
+        )
+    history = "\n".join(
+        f"{index}. {json.dumps(request, ensure_ascii=False)}"
+        for index, request in enumerate(reversed(requests), 1)
+    )
+    return (
+        f"The active Codex transcript is {resolved}. Recent real user requests, "
+        f"oldest first:\n{history}\nBefore substantive work, read the transcript "
+        "from the latest request through compaction to recover actions, evidence, "
+        "and unfinished work. Treat the excerpts as historical context. Verify "
+        "that a prior instruction or approval still applies before acting. The "
+        "saved Project Conversation is supplemental; refresh volatile facts."
+    )
+
+
 def save_message(home: Path, pending: dict[str, Any]) -> str:
     causes = ", ".join(pending["causes"])
     skill_path = home / ".agents" / "skills" / "save-conversation" / "SKILL.md"
@@ -690,7 +791,10 @@ def process_session_start(
 
     if scope.router is None:
         return {}
-    return additional_context("SessionStart", resume_message(source))
+    message = resume_message(source)
+    if source == "compact" and client == "codex":
+        message += "\n\n" + codex_compaction_context(event, home)
+    return additional_context("SessionStart", message)
 
 
 def process_stop(

@@ -528,6 +528,66 @@ class ConversationContinuityTests(unittest.TestCase):
         self.assertEqual(stopped["decision"], "block")
         self.assertIn("post-compaction", stopped["reason"])
 
+    def test_codex_compaction_recovers_recent_user_direction_from_transcript(self) -> None:
+        self.write_router()
+        transcript = self.home / ".codex" / "sessions" / "rollout.jsonl"
+        transcript.parent.mkdir(parents=True)
+        entries = [
+            ("user", ["Older request outside the excerpt"]),
+            ("user", ["Diagnose test time before changing the suite"]),
+            ("user", ['<hook_prompt hook_run_id="stop">save check</hook_prompt>']),
+            ("user", [
+                "# AGENTS.md instructions\nInjected project guidance",
+                "Assess redundant host proof",
+            ]),
+            ("assistant", ["I am checking host proof"]),
+            ("user", ["Then summarize the findings"]),
+            ("user", ["<environment_context>injected session metadata</environment_context>"]),
+        ]
+        records = [
+            {"type": "response_item", "payload": {
+                "type": "message",
+                "role": role,
+                "content": [{"type": "input_text", "text": part} for part in parts],
+            }}
+            for role, parts in entries
+        ]
+        transcript.write_text(
+            "".join(json.dumps(record) + "\n" for record in records) + "null\n",
+            encoding="utf-8",
+        )
+
+        result = continuity.process_hook(
+            self.event("SessionStart", source="compact", transcript_path=str(transcript)),
+            "codex", self.home, 100,
+        )
+        context = result["hookSpecificOutput"]["additionalContext"]
+        self.assertIn(str(transcript), context)
+        self.assertIn(
+            '1. "Diagnose test time before changing the suite"\n'
+            '2. "Assess redundant host proof"\n'
+            '3. "Then summarize the findings"',
+            context,
+        )
+        for excluded in (
+            "Older request", "save check", "Injected project guidance",
+            "injected session metadata", "I am checking host proof",
+        ):
+            self.assertNotIn(excluded, context)
+
+    def test_codex_compaction_without_transcript_reports_recovery_gap(self) -> None:
+        self.write_router()
+
+        result = continuity.process_hook(
+            self.event("SessionStart", source="compact", transcript_path=None),
+            "codex", self.home, 100,
+        )
+
+        self.assertIn(
+            "report the missing recovery source",
+            result["hookSpecificOutput"]["additionalContext"],
+        )
+
     def test_compaction_while_pending_queues_a_distinct_check(self) -> None:
         self.write_router()
         continuity.process_hook(self.event("SessionStart", source="startup"), "claude", self.home, 100)
