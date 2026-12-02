@@ -8,7 +8,9 @@ When writing or editing prose for people or agents, load `~/.agents/expertise/ai
 
 ## Make file references readable
 
-When you refer to a local file, show its path as readable text and include the line number when it helps locate the change. You can also include a clickable link, but keep the path visible even if the link fails.
+When you refer to a local file, make the copyable path visible in the reply. Include a line number when it helps locate the change. If you use a Markdown link, put the path in the link label or show it as plain text beside the link. A description such as “Recovery notes” can accompany the path.
+
+Example: Recovery notes at [reports/recovery.txt:12](/workspace/reports/recovery.txt:12). Use an absolute path when a relative path would be ambiguous.
 
 ## Search and fetch the web
 
