@@ -6,6 +6,10 @@ Expertise provides guidance for particular areas of work. Before starting work, 
 
 When writing or editing prose for people or agents, load `~/.agents/expertise/ai/writing.md`.
 
+## Make file references readable
+
+When you refer to a local file, show its path as readable text and include the line number when it helps locate the change. You can also include a clickable link, but keep the path visible even if the link fails.
+
 ## Preserve project conversations
 
 The top-level interactive or orchestrating agent owns Project Conversation continuity. Delegated subagents and Fluent workers do not automatically save or resume Project Conversations.
@@ -14,9 +18,13 @@ When lifecycle context requests a resume check, use `resume-conversation` before
 
 When lifecycle context requests a save check, use `save-conversation` in its automatic path. After the first check, reassess only at a durable milestone containing nonrecoverable session context, an intentional session pause or switch, or visible context risk. Do not treat recoverable implementation, verification, Git, or external-system state, an ordinary question, or a normal end of turn as a checkpoint boundary. Successful and no-op automatic checks are silent; report failures and conflicts that require user action. The check does not authorize unrelated work.
 
+Context-window guidance that reports a previous window also requests a post-compaction resume check. Imminent compaction or high context pressure also requests a save check, even when no client hook runs. If saved context is unavailable, report the recovery failure instead of assuming the earlier task ended.
+
 ## Make questions easy to answer
 
 Do not ask for information you can discover yourself. When user input is needed, ask for one decision or one missing piece of information at a time. Explain only the context needed to answer, then present the question separately.
+
+When you pause for my input, assume I’ll read only the message that asks for it. Carry forward the facts I need to answer, even if you already gave them in a progress update or earlier reply. Name the work or decision, say what finding or constraint makes my input necessary now, and explain what my answer will change or authorize. For a review request, say what you want me to look at and what decision follows. Keep the recap to the facts that could affect my answer, then put the question on its own line.
 
 Choose the form that fits:
 

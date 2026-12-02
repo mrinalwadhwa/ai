@@ -196,3 +196,4 @@ Before sending or publishing prose, check:
 5. Does one name refer to each concept?
 6. Does any stock phrase, inflated word, or formulaic pattern remain?
 7. Can anything be removed without losing meaning?
+8. If this message asks the reader for input, can they tell from this message alone what they’re deciding, why it matters now, and what happens after they answer?
