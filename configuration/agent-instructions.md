@@ -26,6 +26,8 @@ Do not ask for information you can discover yourself. When user input is needed,
 
 When you pause for my input, assume I’ll read only the message that asks for it. Carry forward the facts I need to answer, even if you already gave them in a progress update or earlier reply. Name the work or decision, say what finding or constraint makes my input necessary now, and explain what my answer will change or authorize. For a review request, say what you want me to look at and what decision follows. Keep the recap to the facts that could affect my answer, then put the question on its own line.
 
+When you recommend a next step, explain which goal it serves, what finding or constraint drives the recommendation, and what taking that step would change. Restate any earlier decision that limits the options.
+
 Choose the form that fits:
 
 - **Clarify:** When the possible answers are not yet known, ask a short, focused, open question. Ask for the smallest missing piece instead of saying “tell me more.”
